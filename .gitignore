@@ -1,0 +1,16 @@
+.env
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+*.db
+.pytest_cache/
+newsflash.zip
+data/audio/
+data/cache/
+data/exports/
+data/pulse_latest.json
+Newsflash_SRS_*.docx
+Newsflash_SRS_*.pdf
+
+_archive_patches/
