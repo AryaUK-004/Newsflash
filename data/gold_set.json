@@ -1,0 +1,51 @@
+{
+  "dedup_pairs": [
+    {"url_a": "https://bbc.com/news/ai-chip?utm_source=x", "url_b": "https://bbc.com/news/ai-chip/", "text_a": "Nvidia unveiled its next-generation Blackwell Ultra AI chip on Tuesday.", "text_b": "Nvidia unveiled its next-generation Blackwell Ultra AI chip on Tuesday.", "is_duplicate": true},
+    {"url_a": "https://verge.com/eu-ai-act", "url_b": "https://nyt.com/eu-ai-act", "text_a": "European regulators finalized enforcement timelines for the EU AI Act.", "text_b": "European regulators finalized enforcement timelines for the EU AI Act.", "is_duplicate": true},
+    {"url_a": "https://bbc.com/sport/cricket-final", "url_b": "https://thehindu.com/sport/cricket-final", "text_a": "India clinched a thrilling five-run victory in the T20 series decider.", "text_b": "India clinched a thrilling five-run victory in the T20 series decider.", "is_duplicate": true},
+    {"url_a": "https://bbc.com/news/eu-ai", "url_b": "https://npr.org/us-ai-bill", "text_a": "Brussels lawmakers voted on new EU AI Act compliance fines today.", "text_b": "US Senators debated a federal AI safety disclosure bill in Washington.", "is_duplicate": false},
+    {"url_a": "https://nasa.gov/artemis-launch", "url_b": "https://espn.com/nba-finals", "text_a": "NASA completed fueling tests for the upcoming lunar orbital mission.", "text_b": "Boston defeated Miami in overtime to secure the conference lead.", "is_duplicate": false}
+  ],
+  "clustering_articles": [
+    {"text": "Nvidia launches Blackwell Ultra GPU chip for hyperscale AI data centers.", "entities": ["Nvidia", "Blackwell"], "gold_topic": 0},
+    {"text": "Taiwan Semiconductor expands 3nm packaging capacity for Nvidia AI accelerators.", "entities": ["Nvidia", "Taiwan Semiconductor"], "gold_topic": 0},
+    {"text": "Cloud providers pre-order Nvidia Blackwell AI server racks for 2027.", "entities": ["Nvidia", "Blackwell"], "gold_topic": 0},
+    {"text": "European Union regulators publish binding EU AI Act enforcement guidelines in Brussels.", "entities": ["European Union", "Brussels", "AI Act"], "gold_topic": 1},
+    {"text": "Tech firms in Brussels prepare compliance audits under the EU AI Act.", "entities": ["Brussels", "AI Act"], "gold_topic": 1},
+    {"text": "EU AI Office opens reporting portal for foundation model developers.", "entities": ["EU", "AI Act"], "gold_topic": 1},
+    {"text": "India defeated Australia by five wickets in the Perth cricket test match.", "entities": ["India", "Australia", "Perth"], "gold_topic": 2},
+    {"text": "Indian bowlers dominated Australia on day four of the Perth cricket test.", "entities": ["India", "Australia", "Perth"], "gold_topic": 2},
+    {"text": "Australia faces batting rebuild after losing the Perth test to India.", "entities": ["Australia", "India", "Perth"], "gold_topic": 2},
+    {"text": "UN climate delegates in Geneva agreed on methane reduction targets for 2030.", "entities": ["UN", "Geneva"], "gold_topic": 3},
+    {"text": "Geneva climate summit seals new funding pledge for solar grid transition.", "entities": ["Geneva", "UN"], "gold_topic": 3},
+    {"text": "Major energy exporters sign the Geneva methane mitigation framework.", "entities": ["Geneva"], "gold_topic": 3}
+  ],
+  "ranking_candidates": [
+    {"title": "Nvidia announces $2.5B AI semiconductor fab partnership with TSMC", "entities": ["Nvidia", "TSMC", "OpenAI"], "cred": 0.92, "age_hours": 2, "human_rank": 1, "relevant": true},
+    {"title": "New open-weights LLM benchmark shows 40% lower inference cost", "entities": ["Anthropic", "Google", "AI"], "cred": 0.90, "age_hours": 4, "human_rank": 2, "relevant": true},
+    {"title": "EU AI Act enforcement rules target frontier model safety disclosures", "entities": ["EU", "OpenAI"], "cred": 0.89, "age_hours": 5, "human_rank": 3, "relevant": true},
+    {"title": "Zero-day vulnerability patched in widely used cloud chip firmware", "entities": ["NVIDIA", "Google"], "cred": 0.88, "age_hours": 6, "human_rank": 4, "relevant": true},
+    {"title": "Semiconductor supply chain sees strong AI server demand in Q4", "entities": ["TSMC", "AMD"], "cred": 0.85, "age_hours": 10, "human_rank": 5, "relevant": true},
+    {"title": "Local city council approves new downtown bike lane budget", "entities": ["Austin"], "cred": 0.78, "age_hours": 14, "human_rank": 6, "relevant": false},
+    {"title": "Weekend gourmet coffee festival attracts regional food trucks", "entities": ["Seattle"], "cred": 0.70, "age_hours": 20, "human_rank": 7, "relevant": false},
+    {"title": "Historic lighthouse celebrates 120th anniversary with coastal tour", "entities": ["Maine"], "cred": 0.72, "age_hours": 30, "human_rank": 8, "relevant": false}
+  ],
+  "contradiction_pairs": [
+    {"a": "Alpha Corp invested $1.5 billion in the Texas chip plant.", "b": "Alpha Corp invested $4.2 billion in the Texas chip plant.", "expected_contradiction": true},
+    {"a": "The regulator fined NovaTech $500 million for antitrust violations.", "b": "The regulator fined NovaTech $120 million for antitrust violations.", "expected_contradiction": true},
+    {"a": "Orbital Systems confirmed the satellite launch failed due to a valve leak.", "b": "Orbital Systems reported the satellite launch succeeded on schedule.", "expected_contradiction": true},
+    {"a": "The central bank cut interest rates by 50 basis points on Friday.", "b": "The central bank raised interest rates on Friday.", "expected_contradiction": true},
+    {"a": "Alpha Corp invested $1.5 billion in the Texas chip plant.", "b": "Alpha Corp invested $1,500 million in the Texas chip plant.", "expected_contradiction": false},
+    {"a": "Alpha Corp invested $1.5 billion in the Texas chip plant.", "b": "Local universities in Austin announced new semiconductor internships.", "expected_contradiction": false},
+    {"a": "The new battery prototype reached 10 km test range.", "b": "The new battery prototype reached 10,000 meters test range.", "expected_contradiction": false},
+    {"a": "Microsoft warned AI tools could accelerate cyber risks by 2027.", "b": "Lawmakers scheduled a subcommittee hearing on cyber readiness next week.", "expected_contradiction": false}
+  ],
+  "hallucination_cases": [
+    {"source": "Alpha Corp invested $1.5 billion in Texas and hired 400 engineers.", "claim": "Alpha Corp invested $9.9 billion in Texas [1].", "should_flag": true},
+    {"source": "The EU AI Act passed with mandatory transparency rules.", "claim": "The EU AI Act banned all open-source software [1].", "should_flag": true},
+    {"source": "NASA postponed the Artemis fueling test until Friday.", "claim": "NASA launched the Mars crewed rocket on Monday [1].", "should_flag": true},
+    {"source": "India won the Perth test match by five wickets.", "claim": "Australia won the Perth test match by 200 runs [1].", "should_flag": true},
+    {"source": "The central bank kept rates unchanged at 6.5%.", "claim": "The central bank slashed rates to 2.0% [1].", "should_flag": true},
+    {"source": "Nvidia unveiled its new Blackwell AI server architecture.", "claim": "Nvidia unveiled its new Blackwell AI server architecture [1].", "should_flag": false}
+  ]
+}
