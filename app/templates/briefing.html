@@ -1,0 +1,272 @@
+{% extends "base.html" %}
+{% block content %}
+<style>
+  @keyframes kenburns { 0% { transform: scale(1.0); } 100% { transform: scale(1.10); } }
+  .kb-zoom { animation: kenburns 12s ease-in-out infinite alternate; }
+</style>
+
+<div class="bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 text-white rounded-2xl p-6 mb-6 shadow-md border border-slate-700">
+  <div class="flex flex-wrap items-center justify-between gap-4">
+    <div>
+      <span class="inline-block text-[11px] font-bold uppercase tracking-widest text-amber-400">Autonomous Real-Time Intelligence</span>
+      <h1 class="text-2xl lg:text-3xl font-extrabold mt-1">Today's Domain Briefing</h1>
+      {% if briefing %}
+      <p class="text-xs text-slate-300 mt-1.5">
+        Briefing Date: <strong class="text-white">{{ briefing.briefing_date }}</strong>
+        {% if generated_ist %} &middot; Generated: <strong class="text-white">{{ generated_ist }}</strong>{% endif %}
+        &middot; Status:
+        <span class="inline-block px-2 py-0.5 rounded-full font-bold text-[11px] {{ 'bg-emerald-500/20 text-emerald-300' if briefing.verification_status == 'verified' else 'bg-amber-500/20 text-amber-300' }}">
+          {{ briefing.verification_status|upper }}
+        </span>
+      </p>
+      {% endif %}
+    </div>
+    <div class="flex items-center gap-2">
+      {% if briefing %}
+      <a href="/email/preview" target="_blank" class="px-3.5 py-2 bg-slate-700 hover:bg-slate-600 text-white rounded-lg text-xs font-semibold">Email View</a>
+      <a href="/api/v1/briefings/{{ briefing.briefing_date }}/pdf" class="px-3.5 py-2 bg-amber-400 hover:bg-amber-300 text-slate-950 rounded-lg text-xs font-bold">Export Stylish PDF</a>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+  <div class="xl:col-span-8 space-y-5">
+    {% if briefing and briefing.items and briefing.audio_path %}
+    <div class="bg-slate-950 rounded-2xl overflow-hidden shadow-lg border border-slate-800 text-white">
+      <div class="relative aspect-video bg-gradient-to-br from-slate-900 via-slate-950 to-slate-900 flex flex-col justify-between overflow-hidden">
+        <img id="reelBg" src="" alt="" class="hidden absolute inset-0 w-full h-full object-cover opacity-40 kb-zoom transition-opacity duration-500">
+        <div class="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/60 to-transparent"></div>
+        <div class="relative z-10 flex items-center justify-between px-5 pt-4">
+          <div class="flex items-center gap-2">
+            <span class="h-2.5 w-2.5 rounded-full bg-rose-500 animate-pulse"></span>
+            <span class="text-[11px] font-bold tracking-widest uppercase text-amber-400">Newsflash AI Video Reel &middot; 2-Host Explainer</span>
+          </div>
+          <span id="reelChapterBadge" class="text-[11px] bg-white/10 backdrop-blur px-2.5 py-1 rounded-full font-semibold">Story 1 / {{ briefing.items|length }}</span>
+        </div>
+        <div class="relative z-10 px-6 pb-5 space-y-3">
+          <h2 id="reelTitle" class="text-xl lg:text-2xl font-extrabold leading-tight text-white drop-shadow">Press Play to Start Today's Visual Video Briefing</h2>
+          <div id="reelCaptionBox" class="bg-slate-900/90 backdrop-blur border border-slate-700/80 rounded-xl p-3.5">
+            <span id="reelSpeaker" class="inline-block text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded bg-amber-400 text-slate-950 mr-2">ANDREW</span>
+            <span id="reelSubtitle" class="text-sm lg:text-base text-slate-100 leading-snug">Watch synchronized story visuals with Andrew &amp; Ava's 2-host briefing.</span>
+          </div>
+        </div>
+      </div>
+      <div class="bg-slate-900 px-5 py-3 flex flex-wrap items-center gap-3 border-t border-slate-800">
+        <audio id="reelAudio" controls preload="metadata" class="flex-1 h-9 min-w-[200px]" src="{{ briefing.audio_path }}?v={{ briefing.created_at.timestamp()|int if briefing.created_at else 1 }}"></audio>
+        <div class="flex gap-1">
+          {% for it in briefing.items %}
+          <button onclick="jumpChapter({{ loop.index0 }})" class="px-2 py-1 text-[11px] font-bold rounded bg-slate-800 hover:bg-amber-400 hover:text-slate-950 transition">#{{ loop.index }}</button>
+          {% endfor %}
+        </div>
+      </div>
+      {% if podcast_script %}
+      <details class="px-5 py-2.5 bg-slate-950/60 border-t border-slate-800/80">
+        <summary class="text-xs font-semibold text-amber-300 cursor-pointer hover:underline">Read Full 2-Host Dialogue Transcript</summary>
+        <div class="mt-2 space-y-1.5 text-xs text-slate-300 max-h-40 overflow-y-auto">
+          {% for t in podcast_script %}
+          <p><strong class="{{ 'text-amber-400' if t.speaker == 'Andrew' else 'text-sky-300' }}">{{ t.speaker }}:</strong> {{ t.text }}</p>
+          {% endfor %}
+        </div>
+      </details>
+      {% endif %}
+    </div>
+    {% endif %}
+
+    <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+      <div class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Ask Newsflash Analyst (Cited Q&amp;A)</div>
+      <div class="flex gap-2">
+        <input id="askInput" type="text" placeholder="Ask about today's AI, sports, climate, politics, or global stories..." class="flex-1 border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400">
+        <button onclick="askAnalyst()" class="bg-slate-900 hover:bg-slate-800 text-white px-4 py-2 rounded-lg text-xs font-bold">Ask</button>
+      </div>
+      <div id="askResult" class="hidden mt-3 p-3 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800"></div>
+    </div>
+
+    {% if not briefing or not briefing.items %}
+    <div class="bg-white border border-slate-200 rounded-2xl p-8 text-center text-slate-600">
+      No briefing generated for today yet. Click <strong>Trigger Agent Run Now</strong> in the sidebar!
+    </div>
+    {% else %}
+    {% for item in briefing.items %}
+    <article class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm hover:shadow-md transition">
+      <div class="flex flex-wrap justify-between items-start gap-3">
+        <div class="flex-1">
+          <div class="flex flex-wrap items-center gap-2 mb-1.5">
+            <span class="bg-slate-900 text-amber-400 text-xs font-black px-2.5 py-0.5 rounded-md">#{{ loop.index }}</span>
+            {% if item.category_label %}<span class="text-[11px] bg-amber-100 text-amber-900 px-2.5 py-0.5 rounded-full font-bold uppercase">{{ item.category_label }}</span>{% endif %}
+            <span class="text-xs font-semibold text-slate-500">Score {{ "%.2f"|format(item.importance) }}</span>
+            <span class="text-[11px] bg-slate-100 text-slate-700 px-2 py-0.5 rounded-full font-medium">{{ item.independent_sources or item.citations|length }} Independent Source(s)</span>
+            {% if item.story_update_of %}<span class="text-[11px] bg-indigo-100 text-indigo-800 px-2.5 py-0.5 rounded-full font-semibold">Update on: {{ item.story_update_of }}</span>{% endif %}
+          </div>
+          <h2 class="text-xl font-bold text-slate-900 leading-snug">{{ item.label }}</h2>
+          <p class="text-xs text-slate-500 mt-1">
+            Latest: <span class="font-semibold text-slate-700">{{ item.latest_published_at or "Today" }}</span>
+            {% if item.event_date %} &middot; Event Date: <span class="font-semibold text-slate-700">{{ item.event_date }}</span>{% endif %}
+          </p>
+        </div>
+        {% if item.contradictions %}
+        <span class="text-xs bg-rose-100 text-rose-800 border border-rose-200 px-3 py-1 rounded-full font-bold shrink-0">Contradiction Flagged</span>
+        {% endif %}
+      </div>
+
+      {% if item.images %}
+      <img src="{{ item.images[0] }}" alt="Story visual" class="mt-4 w-full max-h-52 rounded-xl object-cover border border-slate-200">
+      {% endif %}
+
+      <p class="mt-4 text-slate-700 leading-relaxed text-[15px]">{{ item.summary }}</p>
+
+      <div class="mt-4 flex flex-wrap gap-2 text-xs">
+        {% for k, c in item.citations.items() %}
+        <a href="{{ c.url }}" target="_blank" class="text-blue-700 hover:bg-blue-100 bg-blue-50 border border-blue-100 px-2.5 py-1 rounded-md font-medium">
+          [{{ k }}] {{ c.source }}{% if c.age %} &middot; {{ c.age }}{% endif %}
+        </a>
+        {% endfor %}
+      </div>
+
+      <div class="mt-4 pt-3 border-t border-slate-100 flex justify-between items-center text-sm">
+        <a href="/item/{{ briefing.id }}/{{ item.id }}" class="text-slate-900 font-bold hover:text-amber-600">Inspect Claims &amp; Media Lens &rarr;</a>
+        <div class="space-x-2">
+          <button onclick="sendFeedback({{ briefing.id }}, '{{ item.id }}', 1)" class="px-3 py-1 border border-slate-200 rounded-lg text-xs font-semibold hover:bg-emerald-50 hover:border-emerald-300">+1 Useful</button>
+          <button onclick="sendFeedback({{ briefing.id }}, '{{ item.id }}', -1)" class="px-3 py-1 border border-slate-200 rounded-lg text-xs font-semibold hover:bg-rose-50 hover:border-rose-300">-1 Skip</button>
+        </div>
+      </div>
+    </article>
+    {% endfor %}
+    {% endif %}
+  </div>
+
+  <aside class="xl:col-span-4 space-y-5">
+    <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+      <div class="flex items-center justify-between mb-3">
+        <div>
+          <h3 class="text-sm font-extrabold text-slate-900 uppercase tracking-wide">India Pulse (All Topics)</h3>
+          <p class="text-[11px] text-slate-500">Policy, Strategic, Economy &amp; Sports</p>
+        </div>
+        <a href="/?refresh_pulse=1" class="text-[11px] bg-slate-100 hover:bg-slate-200 px-2.5 py-1 rounded-md font-semibold text-slate-700">Refresh</a>
+      </div>
+      <div class="space-y-3 divide-y divide-slate-100">
+        {% for p in pulse.india %}
+        <div class="pt-2.5 first:pt-0">
+          <div class="flex items-center gap-1.5 mb-0.5">
+            <span class="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-orange-100 text-orange-800">{{ p.category }}</span>
+            <span class="text-[11px] text-slate-400">{{ p.source }} &middot; {{ p.age }}</span>
+          </div>
+          <a href="{{ p.url }}" target="_blank" class="text-xs font-semibold text-slate-800 hover:text-blue-700 leading-snug block">{{ p.title }}</a>
+        </div>
+        {% else %}
+        <p class="text-xs text-slate-500">Click Refresh to load latest India headlines.</p>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+      <div class="flex items-center justify-between mb-3">
+        <div>
+          <h3 class="text-sm font-extrabold text-slate-900 uppercase tracking-wide">Global Headlines</h3>
+          <p class="text-[11px] text-slate-500">World, Business, Science &amp; Sports</p>
+        </div>
+        {% if pulse.updated_ist %}<span class="text-[10px] text-slate-400">{{ pulse.updated_ist }}</span>{% endif %}
+      </div>
+      <div class="space-y-3 divide-y divide-slate-100">
+        {% for g in pulse.global %}
+        <div class="pt-2.5 first:pt-0">
+          <div class="flex items-center gap-1.5 mb-0.5">
+            <span class="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-sky-100 text-sky-800">{{ g.category }}</span>
+            <span class="text-[11px] text-slate-400">{{ g.source }} &middot; {{ g.age }}</span>
+          </div>
+          <a href="{{ g.url }}" target="_blank" class="text-xs font-semibold text-slate-800 hover:text-blue-700 leading-snug block">{{ g.title }}</a>
+        </div>
+        {% else %}
+        <p class="text-xs text-slate-500">Click Refresh to load global headlines.</p>
+        {% endfor %}
+      </div>
+    </div>
+  </aside>
+</div>
+
+<script>
+const REEL_ITEMS = {{ (briefing.items if briefing else [])|tojson }};
+const REEL_TURNS = {{ (podcast_script or [])|tojson }};
+const audioEl = document.getElementById('reelAudio');
+let lastSlideIdx = -1;
+let lastTurnIdx = -1;
+
+// Preload images to prevent slide-transition lag
+REEL_ITEMS.forEach(it => { if (it.images && it.images.length) { const im = new Image(); im.src = it.images[0]; } });
+
+function renderReelSlide(idx, turnIdx) {
+  if (!REEL_ITEMS.length) return;
+  idx = Math.max(0, Math.min(idx, REEL_ITEMS.length - 1));
+  if (idx !== lastSlideIdx) {
+    lastSlideIdx = idx;
+    const item = REEL_ITEMS[idx];
+    document.getElementById('reelTitle').innerText = `${idx + 1}. ${item.label}`;
+    document.getElementById('reelChapterBadge').innerText = `${item.category_label || 'Story'} (${idx + 1} / ${REEL_ITEMS.length})`;
+    const bg = document.getElementById('reelBg');
+    if (item.images && item.images.length) { bg.src = item.images[0]; bg.classList.remove('hidden'); }
+    else { bg.classList.add('hidden'); }
+  }
+  if (REEL_TURNS.length && turnIdx !== null && turnIdx !== lastTurnIdx) {
+    lastTurnIdx = turnIdx;
+    const t = REEL_TURNS[Math.min(turnIdx, REEL_TURNS.length - 1)];
+    const sp = document.getElementById('reelSpeaker');
+    sp.innerText = t.speaker.toUpperCase();
+    sp.className = `inline-block text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded mr-2 ${t.speaker === 'Andrew' ? 'bg-amber-400 text-slate-950' : 'bg-sky-400 text-slate-950'}`;
+    document.getElementById('reelSubtitle').innerText = t.text;
+  }
+}
+
+function syncReelToAudio() {
+  if (!audioEl || !audioEl.duration || !REEL_ITEMS.length) return;
+  const pct = audioEl.currentTime / audioEl.duration;
+  if (REEL_TURNS.length && REEL_TURNS[0].end_pct !== undefined) {
+    let tIdx = REEL_TURNS.findIndex(t => pct >= t.start_pct && pct < t.end_pct);
+    if (tIdx === -1) tIdx = REEL_TURNS.length - 1;
+    const sIdx = REEL_TURNS[tIdx].story_index ?? 0;
+    renderReelSlide(sIdx, tIdx);
+  } else {
+    const sIdx = Math.min(REEL_ITEMS.length - 1, Math.floor(pct * REEL_ITEMS.length));
+    const tIdx = REEL_TURNS.length ? Math.min(REEL_TURNS.length - 1, Math.floor(pct * REEL_TURNS.length)) : null;
+    renderReelSlide(sIdx, tIdx);
+  }
+}
+
+function jumpChapter(idx) {
+  if (!audioEl || !REEL_ITEMS.length || !audioEl.duration) return;
+  const targetTurn = REEL_TURNS.findIndex(t => t.story_index === idx);
+  if (targetTurn !== -1 && REEL_TURNS[targetTurn].start_pct !== undefined) {
+    audioEl.currentTime = REEL_TURNS[targetTurn].start_pct * audioEl.duration;
+  } else {
+    audioEl.currentTime = (idx / REEL_ITEMS.length) * audioEl.duration;
+  }
+  syncReelToAudio();
+  audioEl.play();
+}
+
+if (audioEl && REEL_ITEMS.length) {
+  renderReelSlide(0, 0);
+  audioEl.addEventListener('timeupdate', syncReelToAudio);
+  audioEl.addEventListener('seeked', syncReelToAudio);
+  setInterval(() => { if (!audioEl.paused) syncReelToAudio(); }, 100);
+}
+
+async function sendFeedback(bid, iid, rating) {
+  await fetch('/api/v1/feedback', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({briefing_id: bid, item_id: iid, rating: rating}) });
+  if (typeof showToast === 'function') showToast('Feedback saved for weekly weight optimization!');
+}
+
+async function askAnalyst() {
+  const inp = document.getElementById('askInput');
+  const box = document.getElementById('askResult');
+  const q = inp.value.trim();
+  if (!q) return;
+  box.classList.remove('hidden');
+  box.innerHTML = '<span class="text-slate-500">Searching verified sources &amp; thinking...</span>';
+  const r = await fetch('/api/v1/ask', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({question: q}) });
+  const d = await r.json();
+  if (!r.ok) { box.innerText = d.detail || 'Error'; return; }
+  const cites = Object.entries(d.citations || {}).map(([k, c]) => `<a href="${c.url}" target="_blank" class="text-blue-700 underline mr-2">[${k}] ${c.source}</a>`).join('');
+  box.innerHTML = `<p class="mb-2 leading-relaxed">${d.answer}</p><div class="text-xs text-slate-500">${cites}</div>`;
+}
+</script>
+{% endblock %}

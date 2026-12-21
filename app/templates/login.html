@@ -1,0 +1,13 @@
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><script src="https://cdn.tailwindcss.com"></script><title>Login</title></head>
+<body class="bg-slate-900 min-h-screen flex items-center justify-center">
+  <form method="post" action="/login" class="bg-white p-8 rounded-xl shadow-lg w-80 space-y-4">
+    <h1 class="text-xl font-bold">Newsflash Login</h1>
+    {% if error %}<p class="text-sm text-red-600">{{ error }}</p>{% endif %}
+    <input name="username" placeholder="Username" required class="w-full border p-2 rounded">
+    <input name="password" type="password" placeholder="Password" required class="w-full border p-2 rounded">
+    <button class="w-full bg-slate-900 text-white py-2 rounded font-semibold">Sign In</button>
+  </form>
+</body>
+</html>
