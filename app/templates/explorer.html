@@ -1,0 +1,5 @@
+{% extends "base.html" %}
+{% block content %}
+<h1 class="text-2xl font-bold mb-4">Score Breakdown & Topic Explorer</h1>
+<div class="space-y-3">{% for c in clusters %}<div class="bg-white border rounded-lg p-4"><div class="flex justify-between font-bold"><span>{{ c.label }}</span><span>{{ "%.3f"|format(c.importance) }}</span></div><p class="text-xs text-slate-600 mt-1">{{ c.score_breakdown }}</p></div>{% endfor %}</div>
+{% endblock %}

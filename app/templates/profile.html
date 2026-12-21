@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block content %}
+<h1 class="text-2xl font-bold mb-4">Domain Profile &amp; Category Preferences</h1>
+{% if saved %}<div class="mb-4 p-3 bg-emerald-100 text-emerald-900 rounded-lg font-medium">Preferences saved! Trigger an Agent Run to regenerate your Top-5 briefing.</div>{% endif %}
+{% if profile %}
+<form method="post" action="/profile" class="bg-white border border-slate-200 rounded-2xl p-6 space-y-5 shadow-sm">
+  <div>
+    <label class="block text-sm font-bold text-slate-800 mb-2">Select Briefing Categories</label>
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+      {% for cid, meta in catalog.items() %}
+      <label class="flex items-center gap-2 p-2.5 border rounded-xl cursor-pointer hover:bg-slate-50 text-xs font-semibold">
+        <input type="checkbox" name="categories" value="{{ cid }}" class="accent-amber-500 h-4 w-4"
+               {{ "checked" if cid in (profile.categories or []) else "" }}>
+        <span>{{ meta.label }}</span>
+      </label>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="p-4 bg-amber-50 border border-amber-200 rounded-xl">
+    <label class="flex items-start gap-3 cursor-pointer">
+      <input type="checkbox" name="category_diverse_mode" value="true" class="mt-0.5 accent-amber-500 h-4 w-4"
+             {{ "checked" if profile.category_diverse_mode else "" }}>
+      <div>
+        <div class="text-sm font-bold text-amber-950">Pick Top-5 Across Different Categories (Category-Wise Mode)</div>
+        <div class="text-xs text-amber-800">When checked, your Top-5 briefing selects the #1 latest story from each selected category (e.g., 1 AI + 1 Politics + 1 Climate + 1 Sports + 1 Business). Uncheck to show the Top-5 overall by pure relevance.</div>
+      </div>
+    </label>
+  </div>
+
+  <div class="grid sm:grid-cols-2 gap-4">
+    <div><label class="block text-sm font-semibold">Delivery E-mail</label><input name="email" value="{{ profile.email }}" class="w-full border p-2.5 rounded-lg mt-1 text-sm"></div>
+    <div><label class="block text-sm font-semibold">Delivery Time (IST)</label><input name="delivery_time" value="{{ profile.delivery_time }}" class="w-full border p-2.5 rounded-lg mt-1 text-sm"></div>
+  </div>
+  <div><label class="block text-sm font-semibold">Keywords (comma-separated)</label><input name="keywords" value="{{ profile.keywords|join(', ') }}" class="w-full border p-2.5 rounded-lg mt-1 text-sm"></div>
+  <div><label class="block text-sm font-semibold">Tracked Entities (comma-separated)</label><input name="entities" value="{{ profile.entities|join(', ') }}" class="w-full border p-2.5 rounded-lg mt-1 text-sm"></div>
+  <div><label class="block text-sm font-semibold">Muted Keywords</label><input name="muted_keywords" value="{{ profile.muted_keywords|join(', ') }}" class="w-full border p-2.5 rounded-lg mt-1 text-sm"></div>
+  <div><label class="block text-sm font-semibold">Free-Text Domain Description</label><textarea name="description" rows="2" class="w-full border p-2.5 rounded-lg mt-1 text-sm">{{ profile.description }}</textarea></div>
+  <button class="bg-slate-900 hover:bg-slate-800 text-white px-5 py-2.5 rounded-lg font-bold text-sm">Save Preferences</button>
+</form>
+{% endif %}
+{% endblock %}
