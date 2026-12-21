@@ -14,6 +14,11 @@ from app.security import sign_action_token
 
 
 def _format_summary_html(summary: str) -> str:
+    """Turn briefing markers into small labels while keeping the summary safe for HTML.
+
+    The summary can come from external news content, so escape it first. The only HTML
+    added after that is the badge markup we create here ourselves.
+    """
     safe = html.escape(summary or "")
     safe = re.sub(
         r"\[(FORECAST|RUMOUR|OPINION)\]",
@@ -41,17 +46,24 @@ def build_briefing_html(
     verification_status: str = "verified",
     audio_path: str | None = None,
 ) -> str:
+    """Build the complete HTML email for one daily briefing.
+
+    Each story is rendered as its own card, with optional audio, source, and
+    disagreement details included when the input data provides them.
+    """
     settings = Settings()
     base = settings.base_url.rstrip("/")
     unsub_url = f"{base}/api/v1/unsubscribe?token={sign_action_token({'action': 'unsubscribe', 'email': user_email})}"
     pdf_url = f"{base}/api/v1/briefings/{briefing_date}/pdf"
     audio_url = f"{base}{audio_path}" if audio_path else ""
 
+    # These numbers appear in the small summary row near the top of the email.
     contra_total = sum(len(it.get("contradictions", [])) for it in items)
     unique_sources = len({c["source"] for it in items for c in it.get("citations", {}).values()})
     ver_bg = "#dcfce7" if verification_status == "verified" else "#fef3c7"
     ver_fg = "#166534" if verification_status == "verified" else "#92400e"
 
+    # Keep the audio section out of the email entirely when no audio file was created.
     audio_banner = ""
     if audio_url:
         audio_banner = (
@@ -65,8 +77,11 @@ def build_briefing_html(
             f"</td></tr></table></td></tr>"
         )
 
+    # Build each story card separately, then join the cards into the email template.
     cards_html = []
     for idx, item in enumerate(items, start=1):
+        # Feedback links carry signed tokens, so the server can verify the action
+        # without trusting editable values from the email URL.
         up_tok = sign_action_token({"action": "feedback", "briefing_id": briefing_id, "item_id": item["id"], "rating": 1})
         dn_tok = sign_action_token({"action": "feedback", "briefing_id": briefing_id, "item_id": item["id"], "rating": -1})
         up_url = f"{base}/api/v1/feedback/email?token={up_tok}"
@@ -77,6 +92,8 @@ def build_briefing_html(
         if item.get("story_update_of"):
             update_badge = f"<div style='display:inline-block;background:#e0e7ff;color:#3730a3;font-size:10px;font-weight:700;padding:2px 8px;border-radius:999px;margin-bottom:6px;'>UPDATE ON: {html.escape(item['story_update_of'])}</div><br>"
 
+        # Show a disagreement callout when the story has conflicting source claims.
+        # At the moment, the card preview displays the first contradiction only.
         contra_html = ""
         if item.get("contradictions"):
             c0 = item["contradictions"][0]
@@ -89,19 +106,23 @@ def build_briefing_html(
                 f"</td></tr></table>"
             )
 
+        # A story image is optional; stories without one keep the same clean layout.
         hero_img = ""
         if item.get("images"):
             hero_img = f"<img src='{html.escape(item['images'][0])}' alt='Story visual' style='width:100%;max-height:200px;object-fit:cover;border-radius:8px;margin:10px 0;border:1px solid #e2e8f0;'>"
 
+        # Turn citations into compact source links so readers can check the reporting.
         cites_pills = " ".join(
             f"<a href='{html.escape(c['url'])}' style='display:inline-block;background:#f1f5f9;color:#1e40af;text-decoration:none;font-size:11px;padding:4px 8px;border-radius:5px;margin:2px 4px 2px 0;'>[{k}] {html.escape(c['source'])}{' (' + html.escape(c['age']) + ')' if c.get('age') else ''}</a>"
             for k, c in item.get("citations", {}).items()
         )
 
+        # Keep publication time and event date separate: they are not necessarily the same day.
         meta_line = f"Latest source: {html.escape(item.get('latest_published_at') or 'Recent')}"
         if item.get("event_date"):
             meta_line += f" &middot; Event: {html.escape(item['event_date'])}"
 
+        # Assemble the story card after its optional sections and links are ready.
         cards_html.append(
             f"<tr><td style='padding:0 24px 16px 24px;'>"
             f"<table width='100%' cellpadding='0' cellspacing='0' style='background:#ffffff;border:1px solid #e2e8f0;border-radius:12px;'>"
@@ -130,6 +151,8 @@ def build_briefing_html(
             f"</td></tr></table></td></tr>"
         )
 
+    # The outer table-based layout is intentional: it is more consistently supported
+    # by email clients than modern page-layout CSS.
     return (
         f"<!doctype html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'></head>"
         f"<body style='margin:0;padding:0;background:#f1f5f9;font-family:-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,Arial,sans-serif;'>"
@@ -159,10 +182,16 @@ def build_briefing_html(
 
 
 def send_email(to_email: str, subject: str, html_body: str, attachment_path: str | None = None) -> tuple[bool, str]:
+    """Send the briefing email, trying Resend first and SMTP as a fallback.
+
+    The boolean in the return value tells the caller whether a provider reported
+    success; the message explains which provider was used or what failed.
+    """
     settings = Settings()
     if not to_email:
         return False, "No recipient email configured in Domain Profile."
 
+    # Resend is the preferred provider when its API key is configured.
     if settings.resend_api_key.strip():
         try:
             resend.api_key = settings.resend_api_key.strip()
@@ -179,6 +208,7 @@ def send_email(to_email: str, subject: str, html_body: str, attachment_path: str
     else:
         resend_err = "RESEND_API_KEY not set"
 
+    # Fall back to SMTP when Resend is unavailable or its send attempt fails.
     if settings.smtp_user.strip() and settings.smtp_password.strip():
         try:
             msg = MIMEMultipart("mixed")
@@ -205,11 +235,17 @@ def send_email(to_email: str, subject: str, html_body: str, attachment_path: str
 
 
 def send_telegram_briefing(briefing_date: str, items: List[Dict]) -> None:
+    """Send a compact text version of the briefing to the configured Telegram chat."""
     settings = Settings()
+    # Telegram is optional, so a missing token or chat ID simply disables this delivery path.
     if not (settings.telegram_bot_token and settings.telegram_chat_id):
         return
+    # Telegram messages use Markdown formatting, so keep in mind that story text
+    # should be escaped before sending if it can contain Markdown control characters.
     lines = [f"*Newsflash Briefing ({briefing_date})*"] + [f"\n*{i}. {it['label']}*\n{it['summary']}" for i, it in enumerate(items, start=1)]
     try:
+        # Telegram limits message size; this cap keeps the request below that limit.
+        # The response is currently not inspected, so API-side failures may go unnoticed.
         httpx.post(f"https://api.telegram.org/bot{settings.telegram_bot_token}/sendMessage", json={"chat_id": settings.telegram_chat_id, "text": "\n".join(lines)[:4000], "parse_mode": "Markdown"}, timeout=10.0)
     except Exception:
         pass
